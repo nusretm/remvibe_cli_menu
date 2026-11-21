@@ -2,7 +2,7 @@
 
 A minimal, reusable **Dart CLI menu** package for Windows, Linux and macOS terminal applications. No Flutter, GitHub, RemVibe Update Center or external terminal UI dependency.
 
-> **Checkpoint CLI-1:** Feature branch implementation under review. Not yet squash-merged or validated on a user's Windows machine.
+> **Status (2026-11-21):** Main contains the reusable menus and a new asynchronous terminal adapter. The adapter has not yet received live Windows operator acceptance.
 
 ## What it does
 
@@ -12,7 +12,7 @@ A minimal, reusable **Dart CLI menu** package for Windows, Linux and macOS termi
 - Opens child menus, returns to their parent, or exits.
 - Shows application-supplied status markers such as `*`, disabled/hidden items and optional detail lines.
 - Runs asynchronous actions and provides simple free-form terminal prompting.
-- Lets tests inject their own terminal without touching `stdin`/`stdout`; malformed choices, actions and builder errors are handled without a crash.
+- Lets callers inject their own terminal without owning `stdin` directly. Use `RemVibeCliAsyncTerminal` with live Networking so stdin input does not block the Dart event loop; malformed choices, actions and builder errors are handled predictably.
 
 ## Quick start
 
@@ -100,3 +100,21 @@ docs/                   working rules and continuity
 ```
 
 Development process and live verification evidence: [current target](docs/continuity/CURRENT_TARGET.md), [working rules](docs/WORKING_RULES.md). This standalone menu package remains domain-agnostic; real Update Center functionality belongs in `nusretm/remvibe_update_center`.
+
+## Live Networking-friendly CLI input
+
+```dart
+final input = RemVibeCliAsyncTerminal();
+try {
+  await RemVibeCliRunner(terminal: input).run(menu);
+} finally {
+  await input.close();
+}
+```
+
+The CLI menu remains domain-agnostic. Update Center Server/Client own terminal
+commands, native PTY/controller logic, network lifecycle and session inventory;
+the menu package only renders actions and reads input. Child actions may use
+`context.ask` to enter/leave an interactive local PTY; no second stdin
+subscription is created. The new adapter is source-only until operator-run
+Windows acceptance.
